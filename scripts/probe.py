@@ -2,6 +2,7 @@
 
 Example: python probe.py http://127.0.0.1:8000/ar/ --page products
 Sends GET and HEAD only, except on a local site, where it also sends one POST to a missing page.
+Odd input looks like an attack to a live site: it is skipped there unless --owner-approved is given.
 """
 
 import argparse
@@ -62,6 +63,9 @@ def main(a) -> int:
     pages = [urljoin(home, p) for p in a.page] or [home]
     odd = ["%00", "%ff%fe", "?x=%00", "?page=-1", "?page=abc", "?page=" + "9" * 25, "?q=%00", "?q=%ff"]
     odd += ["?q=" + "a" * 4000, "?q='%22%3Cscript%3E", "?page=1&page=2", "/../../etc/passwd"]
+    if not is_local(home) and not a.owner_approved:
+        print("SKIP  odd input: not a local site. Test it on a local copy, or ask the owner first.")
+        pages = []
     for page in pages:
         bad = []
         for o in odd:
@@ -133,4 +137,5 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("home", help="address of the home page")
     p.add_argument("--page", action="append", default=[], help="page to send odd input to, relative to home; repeatable")
+    p.add_argument("--owner-approved", action="store_true", help="the owner agreed to odd input on this live site")
     sys.exit(main(p.parse_args()))
